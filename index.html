@@ -69,7 +69,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
 /* page grid: steps, then the summary (right column on wide screens) */
 .layout{display:grid;gap:16px;padding-block:18px 28px;align-items:start}
-body.linkonly section[aria-labelledby="s2"],body.linkonly section[aria-labelledby="s3"],body.linkonly section[aria-labelledby="s4"],body.linkonly #summary,body.linkonly #bar{display:none!important}
+body.linkonly section[aria-labelledby="s3"],body.linkonly section[aria-labelledby="s4"],body.linkonly #summary,body.linkonly #bar{display:none!important}
 body.wizard .wiz-off{display:none!important}
 body.wizard .layout{grid-template-columns:minmax(0,760px)!important;justify-content:center}
 body.wizard .summary{grid-column:auto!important;grid-row:auto!important;position:static!important}
@@ -597,9 +597,9 @@ html,body{max-width:100%;overflow-x:clip}
 
       <!-- general link (owner, 8 Dec 2026): the dentist sends only the details; the personal link with items and prices follows by e-mail -->
       <section class="step" id="linkAsk" hidden aria-labelledby="sL">
-        <div class="step-head"><span class="step-no">2</span><div><h2 id="sL">Get your order link</h2><p>We check your details and e-mail you your personal order link. It shows our X-ray machines, dental chairs and accessories with prices, and works for 15 days.</p></div></div>
+        <div class="step-head"><span class="step-no">2</span><div><h2 id="sL">See your price</h2><p>We check your details and e-mail you your personal order link. It shows the price of what you picked, and works for 15 days.</p></div></div>
         <div id="linkMiss"></div><div id="linkErr"></div>
-        <button class="btn primary wide" type="button" data-act="askLink" id="askLinkBtn">Request my order link</button>
+        <button class="btn primary wide" type="button" data-act="askLink" id="askLinkBtn">Send me the price</button>
       </section>
 
       <!-- 2. the cart: pick X-ray or chair, set it up, add it to the cart, add more if needed -->
@@ -916,10 +916,10 @@ function fillDetails(mode) {
 function syncContact() { var d = det(), same = $("sameAsMe").checked; $("who").closest(".field").hidden = same; $("mobile").closest(".field").hidden = same; if (same) { $("who").value = d.dName; $("mobile").value = d.dMobile; } }
 function renderAbout() {
   var client = S.mode === "client", d = det();
-  $("hello").textContent = S.mode === "expired" ? "This link has expired" : client ? "Good day, " + (/^dr\.?\s/i.test(D.cust.name) ? D.cust.name : "Dr. " + D.cust.name) : "Request your order link";
+  $("hello").textContent = S.mode === "expired" ? "This link has expired" : client ? "Good day, " + (/^dr\.?\s/i.test(D.cust.name) ? D.cust.name : "Dr. " + D.cust.name) : "Pick your unit";
   $("helloSub").innerHTML = S.mode === "expired" ? "Personal links work for 15 days. Ask for a new one below — it only takes your email."
     : client ? "This link is just for <b>" + esc(D.cust.clinic || D.cust.name) + "</b>" + (D.cust.province ? ", " + esc(D.cust.province) : "") + ", and works until <b>" + esc(fmtLong(S.until)) + "</b>. Pick what your clinic needs and how you want to pay. We confirm stock and delivery, then send your official quotation."
-    : "Fill in your details. Once we accept them, we e-mail you your personal order link: it shows our items and prices, so you can pick what your clinic needs.";
+    : "Pick the unit your clinic needs, then fill in your details to see the price: we e-mail you your personal order link with our prices.";
   $("aboutSub").textContent = client ? "The details we have for you. Update them if anything changed." : "We print these on your quotation, invoice, warranty and delivery receipt.";
   $("onfile").innerHTML = client && !S.editing ? '<div class="onfile"><dl><dt>Dentist</dt><dd>' + esc(d.dName) + "</dd><dt>Email</dt><dd>" + esc(d.dEmail || "—") + "</dd><dt>Province</dt><dd>" + esc([d.dCity, d.dProv].filter(Boolean).join(", ") || "—") + "</dd>" +
     (S.branches.length ? "<dt>Branches</dt><dd>" + S.branches.map(function (b) { return esc(b.name); }).join(", ") + "</dd>" : "") + '</dl><button type="button" class="btn small" data-act="editDetails" style="justify-self:start">Update my details</button></div>' : "";
@@ -1058,7 +1058,7 @@ function openAdded(adds) {
   $("addedBody").innerHTML = adds.map(function (c) { var l = lineOf(c, -1); l.inCart = true; var u = unit(l, k); return '<div class="sum-line"><b>' + esc(l.name) + '</b><span class="num">' + (pr ? peso(withVat(u * l.qty, S.pay)) : "× " + l.qty) + "</span><small>" + (pr ? l.qty + " × " + peso(withVat(u, S.pay)) + " · " : "") + esc(l.note) + "</small></div>"; }).join("") +
     '<div class="sheet-total"><span>Your cart now</span><span>' + plural(unitsOf(ls), "item", "items") + (pr ? " · " + peso(priceFor(ls, S.pay).total) + priceTag(S.pay) : "") + "</span></div>";
   setModal(true);
-  $("added").querySelector('[data-act="toPay"]').focus();
+  var tp = $("added").querySelector('[data-act="toPay"]'); tp.textContent = S.mode === "new" ? "No, continue to my details" : "No, continue to payment"; tp.focus();
 }
 function setModal(on) {
   var sheet = $("added"); sheet.hidden = !on;
@@ -1067,6 +1067,7 @@ function setModal(on) {
 function closeAdded(next) {
   setModal(false);
   if (next === "more") { S.shopping = true; update(); $("kinds").scrollIntoView({ behavior: "smooth", block: "center" }); document.querySelector(".kind").focus({ preventScroll: true }); }
+  else if (next === "pay" && S.mode === "new") { S.shopping = false; update(); wizGo(WIZ.page + 1); }
   else if (next === "pay") { S.shopping = false; update(); wizShowEl($("s3")); $("s3").closest("section").scrollIntoView({ behavior: "smooth", block: "start" }); $("s3").focus({ preventScroll: true }); }
   else { update(); var m = document.querySelector('[data-act="shopMore"]'); if (m) m.focus({ preventScroll: true }); }
 }
@@ -1253,9 +1254,9 @@ function update() { var fk = focusKey(document.activeElement); renderShop(); ren
 /* which screen shows: the form, the thank-you page, or the expired-link page */
 /* ---- step by step (owner, 10 Dec 2026): one question per page, with the progress on top ---- */
 var WIZ = { page: 0, seen: 0 };
-var WIZ_NAMES = { s1: "Your details", sL: "Order link", s2: "Your items", s3: "Paying", s4: "Delivery", s5: "Review and send" };
+var WIZ_NAMES = { s1: "Your details", sL: "See your price", s2: "Your items", s3: "Paying", s4: "Delivery", s5: "Review and send" };
 function wizPages() {
-  var ids = S.mode === "new" ? ["s1", "sL"] : ["s1", "s2", "s3", "s4", "s5"];
+  var ids = S.mode === "new" ? ["s2", "s1", "sL"] : ["s1", "s2", "s3", "s4", "s5"];   /* owner 10 Dec: on the general link the unit comes first */
   return ids.map(function (id) { var h = $(id); return { id: id, el: h && h.closest("section, aside") }; }).filter(function (p) { return p.el; });
 }
 function wizOn() { return S.mode === "new" || S.mode === "client"; }
@@ -1281,7 +1282,7 @@ function renderWiz() {
   var on = wizOn() && !S.sent; document.body.classList.toggle("wizard", on);
   if (!on) return;
   var ps = wizPages(); if (WIZ.page >= ps.length) WIZ.page = ps.length - 1;
-  ps.forEach(function (p, i) { p.el.classList.toggle("wiz-off", i !== WIZ.page); });
+  ps.forEach(function (p, i) { p.el.classList.toggle("wiz-off", i !== WIZ.page); var no = p.el.querySelector(".step-no"); if (no) no.textContent = i + 1; });
   var cur = ps[WIZ.page], last = WIZ.page === ps.length - 1, pct = Math.round((WIZ.page + 1) / ps.length * 100);
   $("wiz").innerHTML = '<div class="wiz-top"><b>Step ' + (WIZ.page + 1) + " of " + ps.length + " · " + esc(WIZ_NAMES[cur.id]) + "</b><span>" + pct + "% done</span></div>" +
     '<div class="wiz-track" role="progressbar" aria-valuemin="0" aria-valuemax="' + ps.length + '" aria-valuenow="' + (WIZ.page + 1) + '"><div class="wiz-fill" style="width:' + pct + '%"></div></div>' +
@@ -1435,19 +1436,20 @@ function doSend() {
 /* the general link: only the details go; MADENTRA accepts them and e-mails the personal link */
 function askLink() {
   if (S.sending) return;
-  var miss = missingList().filter(function (m) { return / step 1/.test(m); });
+  var miss = missingList().filter(function (m) { return / step [12]\b/.test(m); });
   $("linkErr").innerHTML = "";
   markMissing(miss);
   if (miss.length) { goTo(missTarget(miss[0])); return; }
   var d = det(), btn = $("askLinkBtn"); S.sending = true; btn.disabled = true; btn.textContent = "Sending…";
-  call({ action: "linkrequest", consent: !!S.consent, dentist: { name: d.dName, prcId: d.dPrc, phone: d.dMobile, email: d.dEmail, clinic: d.dClinic, address: d.dAddr, province: d.dProv, city: d.dCity, landmark: d.dLand, mapUrl: d.dMap, branches: S.branches } }).then(function (r) {
+  call({ action: "linkrequest", consent: !!S.consent, cart: orderPayload().cart, dentist: { name: d.dName, prcId: d.dPrc, phone: d.dMobile, email: d.dEmail, clinic: d.dClinic, address: d.dAddr, province: d.dProv, city: d.dCity, landmark: d.dLand, mapUrl: d.dMap, branches: S.branches } }).then(function (r) {
     S.number = r.number || ""; S.sent = true; $("form").hidden = true; $("done").hidden = false; renderBar();
     $("done").innerHTML = '<div class="done-card"><span class="ref">' + svg("check") + "Request " + esc(S.number) + " sent</span><h2>Thank you, " + esc(d.dName || "Doctor") + ".</h2>" +
-      '<p class="muted">We check your details, then e-mail your personal order link to <b>' + esc(d.dEmail) + "</b>. Open it to see our items and prices and pick what your clinic needs. Keep the number above in case you call us.</p>" +
+      '<p class="muted">We check your details, then e-mail your personal order link to <b>' + esc(d.dEmail) + "</b>. Open it to see the prices of what you picked, and change anything you like. Keep the number above in case you call us.</p>" +
+      '<div class="rows"><div class="row"><span>You picked</span><span>' + lines().map(function (l) { return l.qty + " × " + esc(l.name); }).join("<br>") + "</span></div></div>" +
       '<div class="contact"><p class="muted" style="font-size:13px">Questions? Reach us directly:</p>' + (D.biz.phone ? contactRow(D.biz.phone, "mobile number") : "") + (D.biz.email ? contactRow(D.biz.email, "email") : "") + "</div></div>";
     window.scrollTo(0, 0);
   }, function (e) { $("linkErr").innerHTML = '<div class="missing">' + esc(e.message) + "</div>"; })
-    .then(function () { S.sending = false; if (document.body.contains(btn)) { btn.disabled = false; btn.textContent = "Request my order link"; } });
+    .then(function () { S.sending = false; if (document.body.contains(btn)) { btn.disabled = false; btn.textContent = "Send me the price"; } });
 }
 /* what goes to MADENTRA: the details typed, every cart line (package, inclusions, colour), the way of paying and the delivery */
 function orderPayload() {
