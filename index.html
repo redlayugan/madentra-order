@@ -69,6 +69,30 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
 /* page grid: steps, then the summary (right column on wide screens) */
 .layout{display:grid;gap:16px;padding-block:18px 28px;align-items:start}
+body.linkonly section[aria-labelledby="s2"],body.linkonly section[aria-labelledby="s3"],body.linkonly section[aria-labelledby="s4"],body.linkonly #summary,body.linkonly #bar{display:none!important}
+body.wizard .wiz-off{display:none!important}
+body.wizard .layout{grid-template-columns:minmax(0,760px)!important;justify-content:center}
+body.wizard .summary{grid-column:auto!important;grid-row:auto!important;position:static!important}
+body.wizard #bar{display:none!important}
+.wiz{display:none;max-width:760px;margin:14px auto 0;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+body.wizard .wiz{display:block}
+.wiz-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--muted)}
+.wiz-top b{color:var(--ink,#fff);font-size:15px}
+.wiz-track{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 12px}
+.wiz-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .25s ease}
+.wiz-steps{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.wiz-dot{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:var(--muted);font:inherit;font-size:11.5px;cursor:pointer;padding:2px;min-height:44px;text-align:center}
+.wiz-dot span{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;border:2px solid var(--line);color:var(--muted)}
+.wiz-dot.done span{background:var(--accent);border-color:var(--accent);color:#06222b}
+.wiz-dot.now span{border-color:var(--accent);color:var(--accent)}
+.wiz-dot.now{color:var(--ink,#fff);font-weight:700}
+.wiz-dot:disabled{cursor:default;opacity:.55}
+.wiz-nav{display:none;max-width:760px;margin:0 auto 32px;gap:10px}
+body.wizard .wiz-nav{display:grid;grid-template-columns:1fr 2fr}
+.wiz-miss{grid-column:1/-1}
+.wiz-nav .btn{min-height:48px}
+@media (max-width:520px){.wiz-dot small{display:none}}
+body.linkonly .layout{grid-template-columns:minmax(0,760px)!important;justify-content:center}
 @media (min-width:960px){
   .layout{grid-template-columns:minmax(0,1fr) 370px;padding-block:24px 48px}
   .steps{grid-column:1}
@@ -487,6 +511,7 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.75}
 .missing .miss-item{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px dashed rgba(247,197,49,.35);color:inherit;font:inherit;padding:9px 2px;min-height:42px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .missing .miss-item:last-child{border-bottom:0}
 .missing .miss-item:hover{color:#fff}
+.gone{display:none!important}   /* owner 10 Dec 2026: PRC ID, phone, clinic, address, landmark and map are not asked on the page */
 .need-fix{border-color:var(--note)!important;box-shadow:0 0 0 3px var(--note-soft)!important}
 label.need-fix{border:2px solid var(--note);border-radius:12px;padding:8px}
 .kinds.need-fix,.payopts.need-fix{border:2px solid var(--note);border-radius:18px;padding:6px}
@@ -547,6 +572,7 @@ html,body{max-width:100%;overflow-x:clip}
 
 <main class="wrap" id="form" hidden>
   <div id="linkNote"></div>
+  <nav class="wiz" id="wiz" aria-label="Progress"></nav>
   <div class="layout">
     <div class="steps">
       <!-- 1. the dentist: the same details as the customer record -->
@@ -555,18 +581,25 @@ html,body{max-width:100%;overflow-x:clip}
         <div id="onfile"></div>
         <div class="fields" id="aboutFields">
           <div class="field"><label for="dName">Dentist's full name<i class="req">required</i></label><input id="dName" type="text" autocomplete="name" placeholder="e.g. Dr. Maria Santos"></div>
-          <div class="field"><label for="dPrc">PRC ID no.</label><input id="dPrc" type="text" inputmode="numeric" placeholder="e.g. 0123456"></div>
-          <div class="field"><label for="dMobile">Phone / mobile</label><input id="dMobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0917 123 4567"></div>
+          <div class="gone field"><label for="dPrc">PRC ID no.</label><input id="dPrc" type="text" inputmode="numeric" placeholder="e.g. 0123456"></div>
+          <div class="gone field"><label for="dMobile">Phone / mobile</label><input id="dMobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 0917 123 4567"></div>
           <div class="field"><label for="dEmail">Email<i class="req">required</i></label><input id="dEmail" type="email" autocomplete="email" placeholder="e.g. clinic@example.com"></div>
-          <div class="field full"><label for="dClinic">Clinic name<i class="req">required</i></label><input id="dClinic" type="text" autocomplete="organization" placeholder="e.g. Santos Dental Clinic"></div>
-          <div class="field full"><label for="dAddr">Complete clinic address<i class="req">required</i></label><input id="dAddr" type="text" autocomplete="street-address" placeholder="Unit or building, street, barangay, ZIP"></div>
+          <div class="gone field full"><label for="dClinic">Clinic name<i class="req">required</i></label><input id="dClinic" type="text" autocomplete="organization" placeholder="e.g. Santos Dental Clinic"></div>
+          <div class="gone field full"><label for="dAddr">Complete clinic address<i class="req">required</i></label><input id="dAddr" type="text" autocomplete="street-address" placeholder="Unit or building, street, barangay, ZIP"></div>
           <div class="field"><label for="dProv">Province<i class="req">required</i></label><select id="dProv"><option value="">Pick your province</option></select></div>
           <div class="field"><label for="dCity">City / municipality<i class="req">required</i></label><select id="dCity" disabled><option value="">Pick your province first</option></select></div>
-          <div class="field"><label for="dLand">Landmark</label><input id="dLand" type="text" placeholder="e.g. across SM, beside the church"></div>
-          <div class="field full"><label for="dMap">Google Maps link of your clinic</label><input id="dMap" type="url" inputmode="url" placeholder="In Google Maps, tap your clinic, then Share, and paste the link here"><span class="hint">Optional. It helps our delivery team find you on the first try.</span></div>
+          <div class="gone field"><label for="dLand">Landmark</label><input id="dLand" type="text" placeholder="e.g. across SM, beside the church"></div>
+          <div class="gone field full"><label for="dMap">Google Maps link of your clinic</label><input id="dMap" type="url" inputmode="url" placeholder="In Google Maps, tap your clinic, then Share, and paste the link here"><span class="hint">Optional. It helps our delivery team find you on the first try.</span></div>
           <div class="field full"><div class="field-label">Other clinics or branches</div><div class="branches" id="branches"></div><button type="button" class="btn small" data-act="addBranch" style="justify-self:start">+ Add a branch</button></div>
           <label class="agree consent" id="consentRow"><input type="checkbox" id="consent"> <span>I agree that MADENTRA keeps these details to prepare my quotation and to deliver, install and service my equipment, as allowed by the Data Privacy Act of 2012.</span></label>
         </div>
+      </section>
+
+      <!-- general link (owner, 8 Dec 2026): the dentist sends only the details; the personal link with items and prices follows by e-mail -->
+      <section class="step" id="linkAsk" hidden aria-labelledby="sL">
+        <div class="step-head"><span class="step-no">2</span><div><h2 id="sL">Get your order link</h2><p>We check your details and e-mail you your personal order link. It shows our X-ray machines, dental chairs and accessories with prices, and works for 15 days.</p></div></div>
+        <div id="linkMiss"></div><div id="linkErr"></div>
+        <button class="btn primary wide" type="button" data-act="askLink" id="askLinkBtn">Request my order link</button>
       </section>
 
       <!-- 2. the cart: pick X-ray or chair, set it up, add it to the cart, add more if needed -->
@@ -648,6 +681,7 @@ html,body{max-width:100%;overflow-x:clip}
       </div>
     </aside>
   </div>
+  <div class="wiz-nav" id="wizNav"></div>
 </main>
 
 <section class="done wrap" id="done" hidden aria-live="polite"></section>
@@ -661,7 +695,7 @@ html,body{max-width:100%;overflow-x:clip}
     <div class="field"><label for="xEmail">Your email</label><input id="xEmail" type="email" inputmode="email" autocomplete="email" placeholder="e.g. clinic@example.com"></div>
     <button type="button" class="btn primary" data-act="newLink" style="justify-self:start">Send me a new link</button>
     <div id="xResult" aria-live="polite"></div>
-    <p class="muted" style="font-size:13px">Not a MADENTRA client yet? <button type="button" class="linkbtn" data-act="mode" data-m="new">Request a quotation</button></p>
+    <p class="muted" style="font-size:13px">Not a MADENTRA client yet? <button type="button" class="linkbtn" data-act="mode" data-m="new">Request an order link</button></p>
   </div>
 </section>
 
@@ -882,12 +916,12 @@ function fillDetails(mode) {
 function syncContact() { var d = det(), same = $("sameAsMe").checked; $("who").closest(".field").hidden = same; $("mobile").closest(".field").hidden = same; if (same) { $("who").value = d.dName; $("mobile").value = d.dMobile; } }
 function renderAbout() {
   var client = S.mode === "client", d = det();
-  $("hello").textContent = S.mode === "expired" ? "This link has expired" : client ? "Good day, " + (/^dr\.?\s/i.test(D.cust.name) ? D.cust.name : "Dr. " + D.cust.name) : "Request a quotation";
+  $("hello").textContent = S.mode === "expired" ? "This link has expired" : client ? "Good day, " + (/^dr\.?\s/i.test(D.cust.name) ? D.cust.name : "Dr. " + D.cust.name) : "Request your order link";
   $("helloSub").innerHTML = S.mode === "expired" ? "Personal links work for 15 days. Ask for a new one below — it only takes your email."
     : client ? "This link is just for <b>" + esc(D.cust.clinic || D.cust.name) + "</b>" + (D.cust.province ? ", " + esc(D.cust.province) : "") + ", and works until <b>" + esc(fmtLong(S.until)) + "</b>. Pick what your clinic needs and how you want to pay. We confirm stock and delivery, then send your official quotation."
-    : "Tell us about your clinic and pick what you need. We confirm stock and delivery, then send your official quotation, with prices, to your mobile and email.";
+    : "Fill in your details. Once we accept them, we e-mail you your personal order link: it shows our items and prices, so you can pick what your clinic needs.";
   $("aboutSub").textContent = client ? "The details we have for you. Update them if anything changed." : "We print these on your quotation, invoice, warranty and delivery receipt.";
-  $("onfile").innerHTML = client && !S.editing ? '<div class="onfile"><dl><dt>Dentist</dt><dd>' + esc(d.dName) + "</dd><dt>PRC ID no.</dt><dd>" + esc(d.dPrc || "—") + "</dd><dt>Clinic</dt><dd>" + esc(d.dClinic) + "</dd><dt>Address</dt><dd>" + esc(d.dAddr) + "</dd><dt>Landmark</dt><dd>" + esc(d.dLand || "—") + "</dd><dt>Mobile</dt><dd>" + esc(d.dMobile) + "</dd><dt>Email</dt><dd>" + esc(d.dEmail || "—") + "</dd>" +
+  $("onfile").innerHTML = client && !S.editing ? '<div class="onfile"><dl><dt>Dentist</dt><dd>' + esc(d.dName) + "</dd><dt>Email</dt><dd>" + esc(d.dEmail || "—") + "</dd><dt>Province</dt><dd>" + esc([d.dCity, d.dProv].filter(Boolean).join(", ") || "—") + "</dd>" +
     (S.branches.length ? "<dt>Branches</dt><dd>" + S.branches.map(function (b) { return esc(b.name); }).join(", ") + "</dd>" : "") + '</dl><button type="button" class="btn small" data-act="editDetails" style="justify-self:start">Update my details</button></div>' : "";
   $("aboutFields").hidden = client && !S.editing;
   $("consentRow").hidden = client;
@@ -1033,7 +1067,7 @@ function setModal(on) {
 function closeAdded(next) {
   setModal(false);
   if (next === "more") { S.shopping = true; update(); $("kinds").scrollIntoView({ behavior: "smooth", block: "center" }); document.querySelector(".kind").focus({ preventScroll: true }); }
-  else if (next === "pay") { S.shopping = false; update(); $("s3").closest("section").scrollIntoView({ behavior: "smooth", block: "start" }); $("s3").focus({ preventScroll: true }); }
+  else if (next === "pay") { S.shopping = false; update(); wizShowEl($("s3")); $("s3").closest("section").scrollIntoView({ behavior: "smooth", block: "start" }); $("s3").focus({ preventScroll: true }); }
   else { update(); var m = document.querySelector('[data-act="shopMore"]'); if (m) m.focus({ preventScroll: true }); }
 }
 
@@ -1132,8 +1166,6 @@ function missingList() {
   var out = [], d = det();
   if (!d.dName) out.push("Type the dentist's full name in step 1.");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.dEmail)) out.push("Type your email in step 1. We send your quotation there.");
-  if (!d.dClinic) out.push("Type the clinic name in step 1.");
-  if (!d.dAddr) out.push("Type the complete clinic address in step 1.");
   if (!d.dProv) out.push("Pick the province in step 1.");
   else if (!d.dCity) out.push("Pick the city or municipality in step 1.");
   if (S.mode === "new" && !S.consent) out.push("Tick the Data Privacy box at the end of step 1.");
@@ -1160,6 +1192,7 @@ function markMissing(miss) {
 }
 function goTo(id) {
   var el = id && $(id); if (!el) return;
+  wizShowEl(el);
   if ($("aboutFields").contains(el) && $("aboutFields").hidden) { S.editing = true; renderAbout(); }
   if (id === "kinds" && !S.shopping) { S.shopping = true; update(); }
   var box = fixBox(id); if (!box || box.offsetParent === null) box = el.closest("section") || el;
@@ -1197,7 +1230,7 @@ function renderSummary() {
   }
   $("sumBody").innerHTML = body;
   var miss = missingList();
-  $("missing").innerHTML = miss.length && S.tried ? missHTML(miss) : ""; markMissing(S.tried ? miss : []);
+  $("missing").innerHTML = miss.length && S.tried ? missHTML(miss) : ""; markMissing(S.tried ? miss : S.wizMark && wizOn() ? wizMissing(WIZ.page) : []);
 }
 function renderBar() {
   if (!D || S.mode === "loading" || S.mode === "error") { $("bar").hidden = true; return; }
@@ -1218,8 +1251,53 @@ function refocus(k) {
 function update() { var fk = focusKey(document.activeElement); renderShop(); renderPay(); renderShip(); renderSummary(); renderBar(); refocus(fk); }
 
 /* which screen shows: the form, the thank-you page, or the expired-link page */
+/* ---- step by step (owner, 10 Dec 2026): one question per page, with the progress on top ---- */
+var WIZ = { page: 0, seen: 0 };
+var WIZ_NAMES = { s1: "Your details", sL: "Order link", s2: "Your items", s3: "Paying", s4: "Delivery", s5: "Review and send" };
+function wizPages() {
+  var ids = S.mode === "new" ? ["s1", "sL"] : ["s1", "s2", "s3", "s4", "s5"];
+  return ids.map(function (id) { var h = $(id); return { id: id, el: h && h.closest("section, aside") }; }).filter(function (p) { return p.el; });
+}
+function wizOn() { return S.mode === "new" || S.mode === "client"; }
+function wizShowEl(el) {
+  if (!wizOn() || !el) return;
+  var ps = wizPages(); for (var i = 0; i < ps.length; i++) if (ps[i].el.contains(el)) { if (i !== WIZ.page) wizGo(i, true); return; }
+}
+function wizMissing(i) {
+  var re = new RegExp("step " + wizPages()[i].id.slice(1) + "\\b");
+  return missingList().filter(function (m) { return re.test(m); });
+}
+function wizGo(i, quiet) {
+  var ps = wizPages(); i = Math.max(0, Math.min(ps.length - 1, i));
+  WIZ.page = i; WIZ.seen = Math.max(WIZ.seen, i); S.wizMark = false; renderWiz();
+  if (!quiet) window.scrollTo(0, 0);
+}
+function wizNext() {
+  var miss = wizMissing(WIZ.page);
+  if (miss.length) { S.wizMark = true; markMissing(miss); goTo(missTarget(miss[0])); return; }   /* owner 10 Dec: no list — the empty boxes are marked, the first one gets the cursor */
+  markMissing([]); wizGo(WIZ.page + 1);
+}
+function renderWiz() {
+  var on = wizOn() && !S.sent; document.body.classList.toggle("wizard", on);
+  if (!on) return;
+  var ps = wizPages(); if (WIZ.page >= ps.length) WIZ.page = ps.length - 1;
+  ps.forEach(function (p, i) { p.el.classList.toggle("wiz-off", i !== WIZ.page); });
+  var cur = ps[WIZ.page], last = WIZ.page === ps.length - 1, pct = Math.round((WIZ.page + 1) / ps.length * 100);
+  $("wiz").innerHTML = '<div class="wiz-top"><b>Step ' + (WIZ.page + 1) + " of " + ps.length + " · " + esc(WIZ_NAMES[cur.id]) + "</b><span>" + pct + "% done</span></div>" +
+    '<div class="wiz-track" role="progressbar" aria-valuemin="0" aria-valuemax="' + ps.length + '" aria-valuenow="' + (WIZ.page + 1) + '"><div class="wiz-fill" style="width:' + pct + '%"></div></div>' +
+    '<div class="wiz-steps">' + ps.map(function (p, i) { return '<button type="button" class="wiz-dot' + (i < WIZ.page ? " done" : i === WIZ.page ? " now" : "") + '" data-wiz="go" data-i="' + i + '"' + (i > WIZ.seen ? " disabled" : "") + (i === WIZ.page ? ' aria-current="step"' : "") + '><span>' + (i < WIZ.page ? "✓" : i + 1) + "</span><small>" + esc(WIZ_NAMES[p.id]) + "</small></button>"; }).join("") + "</div>";
+  $("wizNav").innerHTML = '<div id="wizMiss" class="wiz-miss"></div>' + (WIZ.page > 0 ? '<button type="button" class="btn" data-wiz="back">Back</button>' : "<span></span>") +
+    (last ? "<span></span>" : '<button type="button" class="btn primary" data-wiz="next">Next: ' + esc(WIZ_NAMES[ps[WIZ.page + 1].id]) + "</button>");
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-wiz]"); if (!b || b.disabled) return;
+  if (b.dataset.wiz === "next") wizNext();
+  else if (b.dataset.wiz === "back") { markMissing([]); wizGo(WIZ.page - 1); }
+  else if (b.dataset.wiz === "go") { var i = Number(b.dataset.i); if (i > WIZ.page) { for (var k = WIZ.page; k < i; k++) if (wizMissing(k).length) { WIZ.page = k; wizNext(); return; } } markMissing([]); wizGo(i); }
+});
 function showScreen() {
   var ex = S.mode === "expired", wait = S.mode === "loading" || S.mode === "error";
+  var lo = S.mode === "new"; document.body.classList.toggle("linkonly", lo); $("linkAsk").hidden = !lo; renderWiz();
   $("loadBox").hidden = !wait; $("form").hidden = wait || ex || S.sent; $("done").hidden = wait || ex || !S.sent; $("expiredBox").hidden = !ex;
   if (ex) $("xResult").innerHTML = ""; renderBar();
 }
@@ -1242,6 +1320,7 @@ document.addEventListener("click", function (e) {
   else if (a === "color") { C.color = b.dataset.c; update(); }
   else if (a === "cQty") { C.qty = Math.max(1, C.qty + Number(b.dataset.d)); update(); }
   else if (a === "accQty") { S.draft.acc[b.dataset.sku] = Math.max(0, (S.draft.acc[b.dataset.sku] || 0) + Number(b.dataset.d)); update(); }
+  else if (a === "askLink") askLink();
   else if (a === "addCart") addToCart();
   else if (a === "cancelDraft") cancelDraft();
   else if (a === "addMore") closeAdded("more");
@@ -1263,8 +1342,8 @@ document.addEventListener("click", function (e) {
   else if (a === "confirmSend") doSend();
   else if (a === "review") { $("summary").scrollIntoView({ behavior: "smooth", block: "start" }); }
   else if (a === "copy") { copyText(b.dataset.copy, b); }
-  else if (a === "edit") { S.sent = false; $("form").hidden = false; $("done").hidden = true; renderBar(); window.scrollTo(0, 0); }
-  else if (a === "mode") { S.mode = b.dataset.m; S.tried = false; S.sent = false; S.dp = null; fillDetails(S.mode); renderAbout(); update(); showScreen(); window.scrollTo(0, 0); }
+  else if (a === "edit") { S.sent = false; $("form").hidden = false; $("done").hidden = true; renderBar(); renderWiz(); window.scrollTo(0, 0); }
+  else if (a === "mode") { S.mode = b.dataset.m; S.tried = false; S.sent = false; S.dp = null; fillDetails(S.mode); renderAbout(); update(); WIZ.page = 0; WIZ.seen = 0; showScreen(); window.scrollTo(0, 0); }
   else if (a === "newLink") {
     var em = $("xEmail").value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { $("xResult").innerHTML = '<div class="missing">Type the email we have on file for you.</div>'; return; }
@@ -1352,6 +1431,23 @@ function doSend() {
     $("quote").querySelector(".sheet-panel").scrollTop = 0;
   }, function (e) { $("qErr").innerHTML = '<div class="missing">' + esc(e.message) + "</div>"; })
     .then(function () { S.sending = false; if (document.body.contains(btn)) { btn.disabled = false; btn.textContent = "Send this request"; } });
+}
+/* the general link: only the details go; MADENTRA accepts them and e-mails the personal link */
+function askLink() {
+  if (S.sending) return;
+  var miss = missingList().filter(function (m) { return / step 1/.test(m); });
+  $("linkErr").innerHTML = "";
+  markMissing(miss);
+  if (miss.length) { goTo(missTarget(miss[0])); return; }
+  var d = det(), btn = $("askLinkBtn"); S.sending = true; btn.disabled = true; btn.textContent = "Sending…";
+  call({ action: "linkrequest", consent: !!S.consent, dentist: { name: d.dName, prcId: d.dPrc, phone: d.dMobile, email: d.dEmail, clinic: d.dClinic, address: d.dAddr, province: d.dProv, city: d.dCity, landmark: d.dLand, mapUrl: d.dMap, branches: S.branches } }).then(function (r) {
+    S.number = r.number || ""; S.sent = true; $("form").hidden = true; $("done").hidden = false; renderBar();
+    $("done").innerHTML = '<div class="done-card"><span class="ref">' + svg("check") + "Request " + esc(S.number) + " sent</span><h2>Thank you, " + esc(d.dName || "Doctor") + ".</h2>" +
+      '<p class="muted">We check your details, then e-mail your personal order link to <b>' + esc(d.dEmail) + "</b>. Open it to see our items and prices and pick what your clinic needs. Keep the number above in case you call us.</p>" +
+      '<div class="contact"><p class="muted" style="font-size:13px">Questions? Reach us directly:</p>' + (D.biz.phone ? contactRow(D.biz.phone, "mobile number") : "") + (D.biz.email ? contactRow(D.biz.email, "email") : "") + "</div></div>";
+    window.scrollTo(0, 0);
+  }, function (e) { $("linkErr").innerHTML = '<div class="missing">' + esc(e.message) + "</div>"; })
+    .then(function () { S.sending = false; if (document.body.contains(btn)) { btn.disabled = false; btn.textContent = "Request my order link"; } });
 }
 /* what goes to MADENTRA: the details typed, every cart line (package, inclusions, colour), the way of paying and the delivery */
 function orderPayload() {
