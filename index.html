@@ -1007,7 +1007,7 @@ function xrayHTML() {
 function chairHTML() {
   var C = S.draft.chair;
   var html = '<div class="models" role="group" aria-label="Chair model">' + D.chairs.map(function (c) {
-    return '<button type="button" class="model" data-act="cmodel" data-sku="' + c.sku + '" aria-pressed="' + (C.sku === c.sku) + '">' + photo(c) + '<span class="model-top"><span><b>' + esc(c.name) + "</b><small>Package A, B or C · " + D.colors.length + ' cushion colours</small></span><span class="radio" aria-hidden="true"></span></span>' + priceLine(c, c.pk[0].price, "from ") + "</button>";
+    return '<button type="button" class="model" data-act="cmodel" data-sku="' + c.sku + '" aria-pressed="' + (C.sku === c.sku) + '">' + photo(c) + '<span class="model-top"><span><b>' + esc(c.name) + "</b><small>Package A, B or C · " + (fixedColor(c) ? esc(fixedColor(c)) + " cushion" : D.colors.length + " cushion colours") + '</small></span><span class="radio" aria-hidden="true"></span></span>' + priceLine(c, c.pk[0].price, "from ") + "</button>";
   }).join("") + "</div>";
   if (!C.sku) return html;
   var c = BY[C.sku], p = pkgOf(c, C.pkg);
@@ -1026,7 +1026,20 @@ function inclusionsHTML(p, C) {
       '<span class="off">' + (rm ? (priced() ? "−" + peso0(i.deduct) : "taken off") : up ? (priced() ? "+" + peso0(i.up[0].add) : "upgraded") : "included") + "</span></div>";
   }).join("") + "</div>" + (anyOff ? "" : '<span class="pill-ok">Full package, nothing taken off</span>') + "</div>";
 }
+/* owner 11 Dec 2026: a "Black & Silver" or "Pink & Silver" edition comes in its own cushion colour only */
+function fixedColor(c) {
+  var m = /\b(black|pink)\s*&\s*silver\b/i.exec(c && c.name || "");
+  if (!m) return "";
+  var hit = D.colors.filter(function (col) { return col[0].toLowerCase() === m[1].toLowerCase(); })[0];
+  return hit ? hit[0] : "";
+}
 function colourHTML(C) {
+  var f = fixedColor(BY[C.sku]);
+  if (f) {
+    C.color = f;
+    var col = D.colors.filter(function (x) { return x[0] === f; })[0];
+    return '<div><div class="field-label">Cushion colour<span>' + esc(f) + ' · comes with this edition</span></div><div class="swatches" role="group" aria-label="Cushion colour"><button type="button" class="sw" style="background:' + col[1] + '" title="' + esc(f) + '" aria-label="' + esc(f) + ' (set by this edition)" aria-pressed="true" disabled><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON.check + "</svg></button></div></div>";
+  }
   return '<div><div class="field-label">Cushion colour<span class="' + (C.color ? "" : "need") + '">' + (C.color ? esc(C.color) : "pick one") + '</span></div><div class="swatches" role="group" aria-label="Cushion colour">' + D.colors.map(function (col) {
     return '<button type="button" class="sw" style="background:' + col[1] + '" title="' + esc(col[0]) + '" aria-label="' + esc(col[0]) + '" aria-pressed="' + (col[0] === C.color) + '" data-act="color" data-c="' + esc(col[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON.check + "</svg></button>";
   }).join("") + "</div></div>";
@@ -1325,10 +1338,10 @@ document.addEventListener("click", function (e) {
   else if (a === "brand") { if (X.brand !== b.dataset.b) { X.brand = b.dataset.b; X.sku = ""; X.qty = 1; } update(); }
   else if (a === "xmodel") { X.sku = b.dataset.sku; update(); }
   else if (a === "xQty") { X.qty = Math.max(1, X.qty + Number(b.dataset.d)); update(); }
-  else if (a === "cmodel") { if (C.sku !== b.dataset.sku) { C.sku = b.dataset.sku; C.pkg = ""; C.removed = {}; C.up = {}; } update(); }
+  else if (a === "cmodel") { if (C.sku !== b.dataset.sku) { var fOld = fixedColor(BY[C.sku]), fNew = fixedColor(BY[b.dataset.sku]); C.sku = b.dataset.sku; C.pkg = ""; C.removed = {}; C.up = {}; if (fNew) C.color = fNew; else if (fOld && C.color === fOld) C.color = ""; } update(); }
   else if (a === "pkg") { if (C.pkg !== b.dataset.k) { C.pkg = b.dataset.k; C.removed = {}; C.up = {}; } update(); }
   else if (a === "up") { C.up[b.dataset.i] = !C.up[b.dataset.i]; update(); }
-  else if (a === "color") { C.color = b.dataset.c; update(); }
+  else if (a === "color") { if (!fixedColor(BY[C.sku])) C.color = b.dataset.c; update(); }
   else if (a === "cQty") { C.qty = Math.max(1, C.qty + Number(b.dataset.d)); update(); }
   else if (a === "accQty") { S.draft.acc[b.dataset.sku] = Math.max(0, (S.draft.acc[b.dataset.sku] || 0) + Number(b.dataset.d)); update(); }
   else if (a === "askLink") askLink();
