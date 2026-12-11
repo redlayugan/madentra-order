@@ -552,6 +552,43 @@ html,body{max-width:100%;overflow-x:clip}
 /* PC: models show two or three at a time */
 @media (min-width:960px){.model{flex-basis:calc((100% - 32px)/2.3)}}
 </style>
+<style>
+/* owner 11 Dec 2026: "for accessories make it 3 item per row" */
+.acc-row{display:flex;justify-content:center;align-items:center;gap:8px}
+.acc-add{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#062a35;display:grid;place-items:center;cursor:pointer;transition:opacity .15s,transform .1s}
+.acc-add svg{width:22px;height:22px}
+.acc-add[disabled]{background:var(--surface);color:var(--muted);opacity:.45;cursor:default}
+.acc-add:not([disabled]):active{transform:scale(.92)}
+.acc-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.acc .ph.sm{height:clamp(110px,16vw,170px)}
+@media (max-width:520px){.acc-list{grid-template-columns:repeat(2,minmax(0,1fr))}}   /* a phone keeps 2, so names stay readable */
+/* owner 11 Dec 2026: "make it bigger like they have to scroll just like the old website" — chair and X-ray
+   models are one big card at a time, the next one peeking, swipe or use the arrows (as on madentra-pos) */
+.carousel{position:relative}
+.carousel .models{padding:10px calc((100% - min(84%,620px)) / 2) 18px;gap:20px;scroll-snap-type:x mandatory;scroll-padding:0 calc((100% - min(84%,620px)) / 2)}
+.carousel .models>.model{flex:0 0 min(84%,620px);scroll-snap-align:center;border-radius:22px;padding:16px;gap:12px;transform-origin:50% 90%;transition:border-color .2s,box-shadow .3s;will-change:transform,opacity;backface-visibility:hidden}
+.carousel .models>.model[aria-pressed="true"]{box-shadow:0 18px 40px rgba(0,0,0,.45),0 0 0 4px var(--accent-soft)}
+.carousel .models>.model:active{transition-duration:.08s}
+.carousel .models{perspective:1200px;scroll-behavior:smooth;scrollbar-width:none;-ms-overflow-style:none;overflow-y:hidden}   /* no scrollbars at all: dots and arrows instead */
+.carousel .models::-webkit-scrollbar{display:none}
+/* owner 11 Dec 2026: "improve the design of scroll" — dots instead of the grey scrollbar, like the old website */
+.cdots{display:flex;justify-content:center;align-items:center;gap:8px;margin:4px 0 2px;flex-wrap:wrap}
+.cdots button{width:10px;height:10px;padding:0;border:0;border-radius:999px;background:var(--line);cursor:pointer;transition:width .3s ease,background-color .3s ease}
+.cdots button:hover{background:var(--muted)}
+.cdots button.on{width:28px;background:var(--accent)}
+.cdots button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.ccount{text-align:center;color:var(--muted);font-size:12.5px;margin:6px 0 0}
+.carousel .models>.model .ph{height:clamp(220px,46vw,440px);border-radius:16px}
+.carousel .models>.model .ph svg{width:80px;height:80px}
+.carousel .models>.model .model-top b{font-size:clamp(18px,2.6vw,26px)}
+.carousel .models>.model .model-top small{font-size:14px}
+.carousel .models>.model .model-price .num{font-size:clamp(20px,2.8vw,30px)}
+.carousel .arrow{position:absolute;top:calc(50% - 26px);z-index:2;width:52px;height:52px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:28px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.carousel .arrow:hover,.carousel .arrow:focus-visible{background:var(--accent);color:#062a35}
+.carousel .arrow.prev{left:6px}.carousel .arrow.next{right:6px}
+.carousel .arrow[disabled]{opacity:.25;cursor:default}
+@media (max-width:560px){.carousel .arrow{width:42px;height:42px;font-size:22px}}
+</style>
 </head>
 <body>
 
@@ -1044,11 +1081,19 @@ function colourHTML(C) {
     return '<button type="button" class="sw" style="background:' + col[1] + '" title="' + esc(col[0]) + '" aria-label="' + esc(col[0]) + '" aria-pressed="' + (col[0] === C.color) + '" data-act="color" data-c="' + esc(col[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON.check + "</svg></button>";
   }).join("") + "</div></div>";
 }
+/* owner 11 Dec 2026: a small cart button on each accessory adds it right away — no scrolling down to Add to cart */
+var ACC_CART = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.6l2.3 11.2a1.6 1.6 0 0 0 1.6 1.3h8.7a1.6 1.6 0 0 0 1.6-1.2L21 7.5H6.2"/></svg>';
+function accAddNow(sku) {
+  var q = S.draft.acc[sku] || 0, a = BY[sku]; if (!q || !a) return;
+  mergeInto(S.cart, { kind: "acc", sku: sku, qty: q }); S.draft.acc[sku] = 0; update();
+  toast("Added to cart: " + a.name + " × " + q);
+}
 function accHTML() {
   var A = S.draft.acc;
   return '<div class="acc-list">' + D.acc.map(function (a) {
     var q = A[a.sku] || 0;
-    return '<div class="acc' + (q ? " on" : "") + '">' + photo(a, true) + '<b>' + esc(a.name) + "</b>" + (priced() ? '<span class="num">' + peso0(a.price) + "</span>" : "") + stepper("accQty", q, a.name, ' data-sku="' + a.sku + '"', 0) + "</div>";
+    return '<div class="acc' + (q ? " on" : "") + '">' + photo(a, true) + '<b>' + esc(a.name) + "</b>" + (priced() ? '<span class="num">' + peso0(a.price) + "</span>" : "") + '<div class="acc-row">' + stepper("accQty", q, a.name, ' data-sku="' + a.sku + '"', 0) +
+      '<button type="button" class="acc-add" data-act="accAdd" data-sku="' + a.sku + '"' + (q ? "" : " disabled") + ' aria-label="Add ' + esc(a.name) + ' to the cart" title="Add to cart">' + ACC_CART + "</button></div></div>";
   }).join("") + "</div>";
 }
 /* the button that finishes the item: Add to cart (or Save changes when a cart line is being changed) */
@@ -1343,6 +1388,7 @@ document.addEventListener("click", function (e) {
   else if (a === "up") { C.up[b.dataset.i] = !C.up[b.dataset.i]; update(); }
   else if (a === "color") { if (!fixedColor(BY[C.sku])) C.color = b.dataset.c; update(); }
   else if (a === "cQty") { C.qty = Math.max(1, C.qty + Number(b.dataset.d)); update(); }
+  else if (a === "accAdd") accAddNow(b.dataset.sku);
   else if (a === "accQty") { S.draft.acc[b.dataset.sku] = Math.max(0, (S.draft.acc[b.dataset.sku] || 0) + Number(b.dataset.d)); update(); }
   else if (a === "askLink") askLink();
   else if (a === "addCart") addToCart();
@@ -1557,6 +1603,55 @@ function load() {
   $("dProv").innerHTML = '<option value="">Pick your province</option>' + PROVINCES.map(function (p) { return "<option>" + esc(p) + "</option>"; }).join(""); fillCities("");
   var today = new Date(); today.setMinutes(today.getMinutes() - today.getTimezoneOffset()); $("when").min = today.toISOString().slice(0, 10); $("dpDate").min = $("when").min;
   showScreen(); load();
+})();
+</script>
+<script>
+/* big model cards: wrap each models row with prev/next arrows (owner 11 Dec 2026) */
+(function () {
+  function arrows(m) {
+    var w = document.createElement("div"); w.className = "carousel";
+    m.parentNode.insertBefore(w, m); w.appendChild(m);
+    [["prev", -1, "\u2039", "Previous"], ["next", 1, "\u203a", "Next"]].forEach(function (a) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "arrow " + a[0]; b.textContent = a[2]; b.setAttribute("aria-label", a[3] + " model");
+      b.addEventListener("click", function () { var c = m.querySelector(".model"); m.scrollBy({ left: a[1] * (c ? c.offsetWidth + 20 : m.clientWidth * 0.8), behavior: "smooth" }); });
+      w.appendChild(b);
+    });
+    /* owner 11 Dec 2026: "put some animation when browsing to next item like choosing a card" — the card in the
+       middle stands tall and bright; the ones beside it lean back, shrink and dim, like a hand of cards */
+    var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, raf = 0;
+    var deal = function () {
+      raf = 0; if (still) return;
+      var mid = m.scrollLeft + m.clientWidth / 2;
+      m.querySelectorAll(".model").forEach(function (c) {
+        var d = Math.max(-1, Math.min(1, (c.offsetLeft + c.offsetWidth / 2 - mid) / (c.offsetWidth + 20)));
+        var e = d * d * (3 - 2 * Math.abs(d)) * (d < 0 ? -1 : 1), a = Math.abs(e);   /* smoothstep: gentle near the middle, settles softly */
+        c.style.transform = "translate3d(0," + (a * 10).toFixed(2) + "px,0) rotateY(" + (-e * 12).toFixed(2) + "deg) scale(" + (1 - a * 0.1).toFixed(4) + ")";
+        c.style.opacity = (1 - a * 0.35).toFixed(3);
+      });
+    };
+    var cards = m.querySelectorAll(".model"), dots = document.createElement("div"), cnt = document.createElement("p");
+    dots.className = "cdots"; dots.setAttribute("role", "group"); dots.setAttribute("aria-label", "Models"); cnt.className = "ccount";
+    cards.forEach(function (c, i) {
+      var b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-label", "Model " + (i + 1) + " of " + cards.length);
+      b.addEventListener("click", function () { m.scrollTo({ left: c.offsetLeft - (m.clientWidth - c.offsetWidth) / 2, behavior: "smooth" }); });
+      dots.appendChild(b);
+    });
+    w.parentNode.insertBefore(cnt, w.nextSibling); w.parentNode.insertBefore(dots, w.nextSibling);
+    var at = -1, mark = function () {
+      var mid = m.scrollLeft + m.clientWidth / 2, best = 0, bd = 1e9;
+      cards.forEach(function (c, i) { var d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
+      if (best === at) return; at = best;
+      dots.querySelectorAll("button").forEach(function (b, i) { b.classList.toggle("on", i === best); });
+      cnt.textContent = (best + 1) + " of " + cards.length;
+    };
+    var upd = function () { var p = w.querySelector(".prev"), n = w.querySelector(".next"); p.disabled = m.scrollLeft < 8; n.disabled = m.scrollLeft + m.clientWidth > m.scrollWidth - 8; mark(); if (!raf) raf = requestAnimationFrame(deal); };
+    var sel = m.querySelector('.model[aria-pressed="true"]');   /* a re-drawn row comes back on the picked model */
+    if (sel) m.scrollLeft = Math.max(0, sel.offsetLeft - (m.clientWidth - sel.offsetWidth) / 2);
+    m.addEventListener("scroll", upd, { passive: true }); setTimeout(upd, 50);
+  }
+  function wrapAll() { document.querySelectorAll(".models").forEach(function (m) { if (!m.parentNode.classList.contains("carousel")) arrows(m); }); }
+  new MutationObserver(wrapAll).observe(document.body, { childList: true, subtree: true });
+  wrapAll();
 })();
 </script>
 </body>
