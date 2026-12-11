@@ -906,8 +906,18 @@ function undoRemove() {
 /* ---- 1. about you ---- */
 var DETAIL_IDS = ["dName", "dPrc", "dMobile", "dEmail", "dClinic", "dAddr", "dProv", "dCity", "dLand", "dMap"];
 function det() { var o = {}; DETAIL_IDS.forEach(function (id) { o[id] = $(id).value.trim(); }); return o; }
+/* owner 11 Dec 2026: the app keeps the city inside the client's address (e.g. "Silang"), so a personal link
+   picks it from there instead of asking again: the longest city of that province named in the address */
+function cityInAddress(prov, addr) {
+  var a = " " + String(addr || "").toLowerCase().replace(/[^a-z\u00c0-\u024f0-9]+/g, " ") + " ", best = "";
+  (CITIES[prov] || []).forEach(function (n) {
+    var b = n.toLowerCase().replace(/\s+city$/, "").replace(/[^a-z\u00c0-\u024f0-9]+/g, " ").trim();
+    if (b && a.indexOf(" " + b + " ") >= 0 && n.length > best.length) best = n;
+  });
+  return best;
+}
 function fillDetails(mode) {
-  var c = D.cust || {}, v = mode === "client" ? { dName: c.name, dPrc: c.prcId, dMobile: c.phone, dEmail: c.email, dClinic: c.clinic, dAddr: c.address, dProv: c.province, dCity: c.city, dLand: c.landmark, dMap: c.mapUrl } : {};
+  var c = D.cust || {}, v = mode === "client" ? { dName: c.name, dPrc: c.prcId, dMobile: c.phone, dEmail: c.email, dClinic: c.clinic, dAddr: c.address, dProv: c.province, dCity: c.city || cityInAddress(c.province, c.address), dLand: c.landmark, dMap: c.mapUrl } : {};
   DETAIL_IDS.forEach(function (id) { if (id === "dCity") fillCities(v.dCity || ""); else $(id).value = v[id] || ""; });
   S.branches = mode === "client" ? (c.branches || []).map(function (b) { return { name: b.name, address: [b.address, b.province].filter(Boolean).join(", ") }; }) : [];
   S.editing = false; S.consent = false; $("consent").checked = false; S.whoTouched = false; S.mobTouched = false; S.where = "clinic"; $("sameAsMe").checked = true;
