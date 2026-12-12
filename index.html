@@ -580,6 +580,8 @@ html,body{max-width:100%;overflow-x:clip}
 .ccount{text-align:center;color:var(--muted);font-size:12.5px;margin:6px 0 0}
 .carousel .models>.model .ph{height:clamp(220px,46vw,440px);border-radius:16px}
 .carousel .models>.model .ph svg{width:80px;height:80px}
+.carousel .models>.model .ph:has(img){background:#000}
+.carousel .models>.model .ph img{object-fit:cover}   /* owner 12 Dec 2026: no white bands above and below the photo — it fills the box */
 .carousel .models>.model .model-top b{font-size:clamp(18px,2.6vw,26px)}
 .carousel .models>.model .model-top small{font-size:14px}
 .carousel .models>.model .model-price .num{font-size:clamp(20px,2.8vw,30px)}
