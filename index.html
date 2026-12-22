@@ -497,20 +497,20 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.75}
 .acc .stepper{align-self:center}
 html,body{overflow-anchor:none}   /* owner 22 Dec 2026: the step is redrawn on every tap — the browser must not move the page when it is */
 .show{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;background:#000;border-radius:14px}
-.itiles{display:grid;grid-template-columns:repeat(2,92px);gap:8px;align-content:start;padding:10px 10px 10px 0;max-height:380px;overflow:auto}
+.itiles{display:grid;grid-template-columns:repeat(2,92px);gap:8px;align-content:start;padding:10px 10px 10px 0}
 .itiles-k{grid-column:1/-1;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 .itile{display:grid;gap:4px;align-content:start}
 .ithumb{display:grid;place-items:center;height:72px;background:#fff;border-radius:10px;overflow:hidden;color:#9aa3a7}
 .ithumb img{width:100%;height:100%;object-fit:contain}
 .ithumb svg{width:28px;height:28px}
 .itile small{font-size:11px;line-height:1.25;color:var(--ink-2)}
-@media (max-width:640px){.show{grid-template-columns:1fr}.itiles{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));padding:0 10px 10px;max-height:none}.ithumb{height:62px}}
+@media (max-width:640px){.show{grid-template-columns:1fr}.itiles{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));padding:0 10px 10px}.ithumb{height:62px}}
 .solo{display:grid;gap:10px;border:3px solid var(--accent);border-radius:20px;background:var(--surface-2);padding:12px;box-shadow:0 0 0 4px var(--accent-soft)}
 .solo .soloimg,.solo .show>.ph{display:block;width:100%;height:clamp(220px,40vw,360px);object-fit:contain;background:#000;border-radius:14px}
 .solo-txt b{display:block;font-size:18px;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.03em;color:var(--accent)}
 .solo-txt small{color:var(--muted);font-size:13px}
 .cpv{margin:0 0 12px;background:#000;border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.cpv #cpvImg{display:block;width:100%;height:clamp(200px,42vw,380px);object-fit:contain}   /* fixed height: picking a colour never makes the page jump */
+.cpv .cpvimg,.cpv .show>.ph{display:block;width:100%;height:clamp(200px,42vw,380px);object-fit:contain}   /* fixed height: picking a colour never makes the page jump */
 .cpv figcaption{padding:8px 12px;font-size:13px;color:var(--muted);background:var(--surface-2)}
 .cpv figcaption b{color:var(--ink)}
 .maxseg{margin-bottom:10px}
@@ -588,9 +588,12 @@ html,body{max-width:100%;overflow-x:clip}
 </style>
 <style>
 /* owner 11 Dec 2026: "for accessories make it 3 item per row" */
-.acc-row{display:flex;justify-content:center;align-items:center;gap:8px}
-.acc-add{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#062a35;display:grid;place-items:center;cursor:pointer;transition:opacity .15s,transform .1s}
-.acc-add svg{width:22px;height:22px}
+/* owner 22 Dec 2026: small photos (accessories, versions) show whole and centred — never cut at the bottom */
+.ph.sm,.ithumb{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.ph.sm img,.ithumb img{min-width:0;min-height:0;object-fit:contain;object-position:center}
+.acc-row{display:flex;flex-direction:column;align-items:center;gap:8px}   /* owner 22 Dec 2026: the button says "Add to cart" */
+.acc-add{flex:none;width:100%;min-height:44px;border-radius:999px;border:0;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:800;font-size:13.5px;white-space:nowrap;padding:0 10px;background:var(--accent);color:#062a35;cursor:pointer;transition:opacity .15s,transform .1s}
+.acc-add svg{width:18px;height:18px;flex:none}
 .acc-add[disabled]{background:var(--surface);color:var(--muted);opacity:.45;cursor:default}
 .acc-add:not([disabled]):active{transform:scale(.92)}
 .acc-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -1210,9 +1213,15 @@ function soloHTML(c, C) {
 }
 function setSoloImg(sku, src) { Array.prototype.forEach.call(document.querySelectorAll('img.soloimg[data-sku="' + sku + '"]'), function (i) { if (i.getAttribute("src") !== src) i.src = src; }); }
 function cushionPreviewHTML(C) {
-  var c = BY[C.sku]; if (!cushionOK(c)) return "";
-  var src = (C.color && TINT[C.sku + "|" + C.color]) || LASTCPV[C.sku] || c.img;   /* keep the last picture until the new colour is ready: no flash */
-  return '<figure class="cpv"><div class="show"><img id="cpvImg" src="' + esc(src) + '" alt="' + esc(c.name) + (C.color ? " with " + esc(C.color) + " cushion" : "") + '" data-sku="' + esc(C.sku) + '" data-c="' + esc(C.color) + '">' + incTilesHTML(C) + '</div><figcaption>' + (C.color ? "Preview: <b>" + esc(C.color) + "</b> cushion · colours on screen may look slightly different" : "Tap a colour to see the chair in it") + "</figcaption></figure>";
+  /* owner 22 Dec 2026: every chair and every version shows its photo with the package pictures beside it */
+  var c = BY[C.sku]; if (!c) return "";
+  var fixed = fixedColor(c), live = cushionOK(c) && !fixed, tiles = incTilesHTML(C);
+  if (!c.img && !tiles) return "";
+  var src = live ? ((C.color && TINT[C.sku + "|" + C.color]) || LASTCPV[C.sku] || c.img) : c.img;
+  var cap = fixed ? "<b>" + esc(fixed) + "</b> cushion · comes with this edition"
+    : live ? (C.color ? "Preview: <b>" + esc(C.color) + "</b> cushion · colours on screen may look slightly different" : "Tap a colour to see the chair in it")
+    : (C.color ? "<b>" + esc(C.color) + "</b> cushion picked · the photo shows the standard colour" : "Pick the cushion colour below");
+  return '<figure class="cpv"><div class="show">' + (src ? "<img" + (live ? ' id="cpvImg" data-sku="' + esc(C.sku) + '" data-c="' + esc(C.color) + '"' : "") + ' class="cpvimg" src="' + esc(src) + '" alt="' + esc(c.name) + (C.color ? " with " + esc(C.color) + " cushion" : "") + '">' : '<span class="ph">' + PH_ICON + "</span>") + tiles + "</div><figcaption>" + cap + "</figcaption></figure>";
 }
 function loadImg(src) { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = no; i.src = src; }); }
 function paintCushion() {
@@ -1243,7 +1252,7 @@ function colourHTML(C) {
   if (f) {
     C.color = f;
     var col = D.colors.filter(function (x) { return x[0] === f; })[0];
-    return '<div><div class="field-label">Cushion colour<span>' + esc(f) + ' · comes with this edition</span></div><div class="swatches" role="group" aria-label="Cushion colour"><button type="button" class="sw" style="background:' + col[1] + '" title="' + esc(f) + '" aria-label="' + esc(f) + ' (set by this edition)" aria-pressed="true" disabled><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON.check + "</svg></button></div></div>";
+    return '<div><div class="field-label">Cushion colour<span>' + esc(f) + ' · comes with this edition</span></div>' + cushionPreviewHTML(C) + '<div class="swatches" role="group" aria-label="Cushion colour"><button type="button" class="sw" style="background:' + col[1] + '" title="' + esc(f) + '" aria-label="' + esc(f) + ' (set by this edition)" aria-pressed="true" disabled><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON.check + "</svg></button></div></div>";
   }
   return '<div><div class="field-label">Cushion colour<span class="' + (C.color ? "" : "need") + '">' + (C.color ? esc(C.color) : "pick one") + '</span></div>' + cushionPreviewHTML(C) + '<div class="swatches" role="group" aria-label="Cushion colour">' + D.colors.map(function (col) {
     return '<button type="button" class="sw" style="background:' + col[1] + '" title="' + esc(col[0]) + '" aria-label="' + esc(col[0]) + '" aria-pressed="' + (col[0] === C.color) + '" data-act="color" data-c="' + esc(col[0]) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON.check + "</svg></button>";
@@ -1261,7 +1270,7 @@ function accHTML() {
   return '<div class="acc-list">' + D.acc.map(function (a) {
     var q = A[a.sku] || 0;
     return '<div class="acc' + (q ? " on" : "") + '">' + photo(a, true) + '<b>' + esc(a.name) + "</b>" + (priced() ? '<span class="num">' + peso0(a.price) + "</span>" : "") + '<div class="acc-row">' + stepper("accQty", q, a.name, ' data-sku="' + a.sku + '"', 0) +
-      '<button type="button" class="acc-add" data-act="accAdd" data-sku="' + a.sku + '"' + (q ? "" : " disabled") + ' aria-label="Add ' + esc(a.name) + ' to the cart" title="Add to cart">' + ACC_CART + "</button></div></div>";
+      '<button type="button" class="acc-add" data-act="accAdd" data-sku="' + a.sku + '"' + (q ? "" : " disabled") + ' aria-label="Add ' + esc(a.name) + ' to the cart" title="Add to cart">' + ACC_CART + "<span>Add to cart</span></button></div></div>";
   }).join("") + "</div>";
 }
 /* the button that finishes the item: Add to cart (or Save changes when a cart line is being changed) */
