@@ -1342,7 +1342,7 @@ function renderAfter() {
     '<p class="after-note">Delivery and installation are done by the MADENTRA team. The full warranty terms come with your unit.</p>';
 }
 /* Call and Text use the number in the catalog. Messenger and Viber show once their links are filled in here. */
-var CHAT = { messenger: "", viber: "" };
+var CHAT = { messenger: "https://m.me/madentradentalsupplies", viber: "viber://chat?number=%2B639276088344" };
 function telOf(p) { var d = String(p || "").replace(/\D/g, ""); return d ? "+" + (d.charAt(0) === "0" ? "63" + d.slice(1) : d) : ""; }
 function renderAsk() {
   var ph = D.biz.phone || FALLBACK.phone, tel = telOf(ph), chat = CHAT.messenger || CHAT.viber, box = $("ask");
