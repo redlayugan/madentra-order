@@ -1,0 +1,4 @@
+.github/website-check/node_modules/
+.github/website-check/package-lock.json
+.github/website-check/result.md
+.github/website-check/problem-*.png
